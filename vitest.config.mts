@@ -8,7 +8,8 @@ export default defineConfig({
     coverage: {
       provider: 'istanbul',
       include: ['src/**/*'],
-      exclude: ['src/compat/_internal/**/*', 'src/**/*.spec.ts'],
+      exclude: ['src/**/*.spec.ts'],
+      reporter: ['lcov', 'text-summary'],
     },
     watch: false,
     deps: {

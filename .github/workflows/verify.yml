@@ -1,0 +1,48 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.12.0.cjs install --immutable
+
+      - name: Lint
+        run: node .yarn/releases/yarn-4.12.0.cjs lint
+
+      - name: Typecheck
+        run: node .yarn/releases/yarn-4.12.0.cjs typecheck
+
+      - name: Test with coverage
+        run: node .yarn/releases/yarn-4.12.0.cjs vitest run --coverage
+
+      - name: Verify LCOV source record
+        run: |
+          test -s coverage/lcov.info
+          grep -Fxq 'SF:src/math/inRange.ts' coverage/lcov.info
+
+      - name: Upload full LCOV report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          retention-days: 3
+          if-no-files-found: error

@@ -1,3 +1,9 @@
+**FIRST LIGHT Stage 2 test target.** This repository is an independent test target for [FIRST LIGHT](https://github.com/abhixhek7/first-light). It is a separate copy of `toss/es-toolkit` at commit `84ae12b596ffd2460eddc4f9691fa4cb44d886e2`, distributed under the [MIT license](./LICENSE) with the [upstream notices](./NOTICE) retained.
+
+Packaging excluded upstream CI and editor/agent integrations. The library source is unchanged; the verification setup is local to this copy and makes no changes upstream. Tirion and ChatGPT authored the target CI; Codex operates and reviews it. The links and instructions in the original README below refer to upstream es-toolkit.
+
+---
+
 ![](./docs/public/og.png)
 
 # es-toolkit &middot; [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/toss/es-toolkit/blob/main/LICENSE) [![codecov](https://codecov.io/gh/toss/es-toolkit/graph/badge.svg?token=8N5S3AR3C7)](https://codecov.io/gh/toss/es-toolkit) [![NPM badge](https://img.shields.io/npm/v/es-toolkit?logo=npm)](https://www.npmjs.com/package/es-toolkit) [![JSR badge](https://jsr.io/badges/@es-toolkit/es-toolkit)](https://jsr.io/@es-toolkit/es-toolkit) [![Discord Badge](https://discord.com/api/guilds/1281071127052943361/widget.png?style=shield)](https://discord.gg/vGXbVjP2nY)
