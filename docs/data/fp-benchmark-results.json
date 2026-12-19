@@ -1,0 +1,27 @@
+{
+  "labels": {
+    "esToolkit": "es-toolkit/fp",
+    "remeda": "remeda"
+  },
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "darwin arm64",
+    "cpu": "Apple M3 Max",
+    "cpuCores": 16,
+    "memory": "64.00 GB"
+  },
+  "data": {
+    "pipe/map": {
+      "esToolkit": 18696,
+      "remeda": 6708
+    },
+    "pipe/filter + map": {
+      "esToolkit": 10948,
+      "remeda": 4090
+    },
+    "pipe/uniq": {
+      "esToolkit": 14031,
+      "remeda": 4247
+    }
+  }
+}

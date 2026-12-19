@@ -1,0 +1,55 @@
+{
+  "labels": {
+    "esToolkit": "es-toolkit@1.53.2",
+    "lodash": "lodash@4.18.1"
+  },
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "darwin arm64",
+    "cpu": "Apple M3 Max",
+    "cpuCores": 16,
+    "memory": "64.00 GB"
+  },
+  "data": {
+    "omit": {
+      "esToolkit": 9504932,
+      "lodash": 2077902
+    },
+    "pick": {
+      "esToolkit": 23920081,
+      "lodash": 3512838
+    },
+    "differenceWith": {
+      "esToolkit": 30693655,
+      "lodash": 7715669
+    },
+    "difference": {
+      "esToolkit": 26301898,
+      "lodash": 7412163
+    },
+    "intersectionWith": {
+      "esToolkit": 27049443,
+      "lodash": 5581531
+    },
+    "intersection": {
+      "esToolkit": 22074609,
+      "lodash": 6382767
+    },
+    "unionBy": {
+      "esToolkit": 8892267,
+      "lodash": 5949608
+    },
+    "union": {
+      "esToolkit": 8139412,
+      "lodash": 6472566
+    },
+    "dropRightWhile": {
+      "esToolkit": 57109091,
+      "lodash": 25190531
+    },
+    "groupBy": {
+      "esToolkit": 7326617,
+      "lodash": 4891205
+    }
+  }
+}
