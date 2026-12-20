@@ -6,16 +6,16 @@ group('add function benchmark', () => {
   bench('es-toolkit/compat/add', () => {
     do_not_optimize(addToolkitCompat(2, 3));
     do_not_optimize(addToolkitCompat(-1, -5));
-    do_not_optimize(addToolkitCompat(NaN, 3));
-    do_not_optimize(addToolkitCompat(3, NaN));
-    do_not_optimize(addToolkitCompat(NaN, NaN));
+    do_not_optimize(addToolkitCompat(Number.NaN, 3));
+    do_not_optimize(addToolkitCompat(3, Number.NaN));
+    do_not_optimize(addToolkitCompat(Number.NaN, Number.NaN));
   });
 
   bench('lodash/add', () => {
     do_not_optimize(lodash.add(2, 3));
     do_not_optimize(lodash.add(-1, -5));
-    do_not_optimize(lodash.add(NaN, 3));
-    do_not_optimize(lodash.add(3, NaN));
-    do_not_optimize(lodash.add(NaN, NaN));
+    do_not_optimize(lodash.add(Number.NaN, 3));
+    do_not_optimize(lodash.add(3, Number.NaN));
+    do_not_optimize(lodash.add(Number.NaN, Number.NaN));
   });
 });
