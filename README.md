@@ -6,7 +6,7 @@ Packaging excluded upstream CI and editor/agent integrations. The library source
 
 ## Target quality checks
 
-PRs run lint, typechecking and Vitest with coverage. Only a verified push to trusted `main` starts the SonarQube Cloud scan on a fresh runner. Its source scope is the repository root, including benchmarks and their bundle-size specs. Co-located `src/**/*.spec.ts` files and the `tests` tree are test inputs instead. Scan scope is broader than coverage. Vitest reports coverage for `src` outside its specs and excludes benchmarks and `tests/types` from test discovery.
+PRs run lint, typechecking and Vitest with coverage. Only a verified push to trusted `main` starts the SonarQube Cloud scan on a fresh runner. Its source scope is the repository root, including benchmarks and their bundle-size specs. Co-located `src/**/*.spec.ts` files and the `tests` tree are test inputs instead. Scan scope is broader than coverage. Vitest reports coverage for non-spec files in `src`, the add performance benchmark and its harness. It excludes benchmarks and `tests/types` from test discovery.
 
 Keep automatic analysis off. Its initial gate was `NONE`, not a pass. For each authorized main run, follow the scanner's compute task to its analysis ID. Match that ID to the analysis key and pushed revision in `api/project_analyses/search` for `abhixhek7_first-light-target` on `main`. Query `api/qualitygates/project_status` with that `analysisId` and require `projectStatus.status` to be `OK` under the unchanged Sonar way gate (ID 9). A missing job, task, revision match or computed gate leaves the run unverified. A main result does not validate a candidate PR.
 

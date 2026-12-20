@@ -7,7 +7,7 @@ export default defineConfig({
     exclude: ['./benchmarks/**/*', './tests/types/**/*', '.yarn/**/*'],
     coverage: {
       provider: 'istanbul',
-      include: ['src/**/*'],
+      include: ['src/**/*', 'benchmarks/performance/add.bench.ts', 'benchmarks/performance/harness.ts'],
       exclude: ['src/**/*.spec.ts'],
       reporter: ['lcov', 'text-summary'],
     },
