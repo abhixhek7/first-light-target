@@ -11,7 +11,11 @@ const verify = '.github/workflows/verify.yml';
 const scanner = '.github/workflows/stage4-candidate-sonar.yml';
 const infra = [verify, scanner, '.github/scripts/stage4-candidate.mjs'];
 const temp = (file) => path.join(env.RUNNER_TEMP, file);
-const check = (ok) => { if (!ok) throw new Error('Candidate validation failed closed'); };
+const check = (ok) => {
+  if (!ok) {
+    throw new Error('Candidate validation failed closed');
+  }
+};
 const id = (value) => { const n = Number(value); check(Number.isSafeInteger(n) && n > 0 && String(n) === String(value)); return n; };
 const sha = (value) => { check(typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)); return value; };
 const bounded = (file, limit) => {
@@ -56,7 +60,9 @@ async function validate() {
     check(r.id === verifiedRun && r.path === verify && r.name === 'Verify' && r.status === 'completed' && r.conclusion === 'success' && r.event === 'pull_request');
     check(r.repository.full_name === repo && r.head_repository.full_name === repo && r.head_branch === branch && r.head_sha === headSha);
     check(r.run_attempt === 1);
-    if (!manual) check(r.run_number === id(env.RUN_NUMBER) && r.run_attempt === id(event.workflow_run.run_attempt) && r.workflow_id === id(event.workflow_run.workflow_id));
+    if (!manual) {
+      check(r.run_number === id(env.RUN_NUMBER) && r.run_attempt === id(event.workflow_run.run_attempt) && r.workflow_id === id(event.workflow_run.workflow_id));
+    }
   }
   check(self.id === scannerRunId && self.repository.full_name === repo && self.path === scanner && self.event === trigger && self.head_branch === 'main' && self.head_sha === baseSha);
   const scannerWorkflowId = id(self.workflow_id);
@@ -117,7 +123,11 @@ function coverage() {
   const tracked = new Set(git('ls-files', '-z').split('\0'));
   const sources = new Set();
   for (const line of new TextDecoder('utf-8', { fatal: true }).decode(data).split(/\r?\n/)) {
-    check(!/[\x00-\x08\x0b-\x1f\x7f]/.test(line));
+    check(!line.includes('\0'));
+    for (let j = 0; j < line.length; j++) {
+      const code = line.charCodeAt(j);
+      check(!(code >= 1 && code <= 8) && !(code >= 11 && code <= 31) && code !== 127);
+    }
     if (!line.startsWith('SF:')) {
       check(line === '' || line === 'end_of_record' || /^(?:TN|FN|FNDA|FNF|FNH|BRDA|BRF|BRH|DA|LF|LH):/.test(line));
       continue;
@@ -135,7 +145,12 @@ function receipt() {
   check(rows.length === 1 && /^ceTaskId=[A-Za-z0-9_-]{1,128}$/.test(rows[0]));
   save('stage4-receipt.json', { ...identity(), ceTaskId: rows[0].slice(9) });
 }
-if (!process.argv[2]) await validate();
-else if (process.argv[2] === 'lcov') coverage();
-else if (process.argv[2] === 'receipt') receipt();
-else check(false);
+if (!process.argv[2]) {
+  await validate();
+} else if (process.argv[2] === 'lcov') {
+  coverage();
+} else if (process.argv[2] === 'receipt') {
+  receipt();
+} else {
+  check(false);
+}
