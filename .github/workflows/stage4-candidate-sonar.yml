@@ -1,6 +1,7 @@
 name: Stage 4 candidate Sonar
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: [Verify]
     types: [completed]
@@ -13,7 +14,10 @@ permissions:
 
 jobs:
   candidate:
-    if: github.repository == 'abhixhek7/first-light-target' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.repository == 'abhixhek7/first-light-target' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
