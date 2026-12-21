@@ -1,0 +1,85 @@
+name: Stage 4 candidate Sonar
+
+on:
+  workflow_run:
+    workflows: [Verify]
+    types: [completed]
+    branches: ["first-light/stage4-recovery-*"]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  candidate:
+    if: github.repository == 'abhixhek7/first-light-target' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Validate exact candidate and produce scan identity
+        id: identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_BASE_REPO: ${{ github.event.workflow_run.repository.full_name }}
+        run: node .github/scripts/stage4-candidate.mjs
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.identity.outputs.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.identity.outputs.artifact }}
+          run-id: ${{ steps.identity.outputs.verifiedRun }}
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stage4-coverage
+
+      - name: Verify candidate checkout and coverage
+        run: node .github/scripts/stage4-candidate.mjs lcov
+
+      - name: Candidate scan and existing quality gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: candidate
+          args: >-
+            -Dsonar.scanner.metadataFilePath=${{ runner.temp }}/report-task.txt
+            -Dsonar.pullrequest.key=${{ steps.identity.outputs.pr }}
+            -Dsonar.pullrequest.branch=${{ steps.identity.outputs.branch }}
+            -Dsonar.pullrequest.base=main
+            -Dsonar.scm.revision=${{ steps.identity.outputs.sha }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+      - name: Record successful candidate scan
+        run: node .github/scripts/stage4-candidate.mjs receipt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: stage4-candidate-receipt
+          path: ${{ runner.temp }}/stage4-receipt.json
+          if-no-files-found: error
