@@ -27,4 +27,10 @@ describe('inRange', () => {
       `[Error: The maximum value must be greater than the minimum value.]`
     );
   });
+
+  it('rejects equal numeric bounds', () => {
+    expect(() => inRange(1, 5, 5)).toThrow(
+      'The maximum value must be greater than the minimum value.'
+    );
+  });
 });
