@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +10,7 @@ const original = 'ff4965bf931948d1fde33872787b6af41f126893';
 const spec = 'src/math/inRange.spec.ts';
 const verify = '.github/workflows/verify.yml';
 const scanner = '.github/workflows/stage4-candidate-sonar.yml';
-const infra = [verify, scanner, '.github/scripts/stage4-candidate.mjs'];
+const infra = [verify, scanner, '.github/scripts/stage4-candidate.mjs', 'vitest.config.mts', 'tests/stage4-candidate.test.mjs'];
 const temp = (file) => path.join(env.RUNNER_TEMP, file);
 const check = (ok) => {
   if (!ok) {
@@ -37,33 +38,24 @@ const api = async (route) => {
 };
 
 async function validate() {
-  const trigger = env.GITHUB_EVENT_NAME, manual = trigger === 'workflow_dispatch';
+  const trigger = env.GITHUB_EVENT_NAME;
+  check(trigger === 'workflow_dispatch');
   check(env.GH_TOKEN && env.GH_REPOSITORY === repo && env.GITHUB_REF === 'refs/heads/main');
   const event = JSON.parse(bounded(env.GITHUB_EVENT_PATH, 2_000_000));
   check(event.repository.full_name === repo);
-  if (manual) {
-    check(['main', 'refs/heads/main'].includes(event.ref) && !event.workflow_run && !Object.keys(event.inputs ?? {}).length);
-  } else {
-    check(trigger === 'workflow_run' && event.action === 'completed');
-    check(env.RUN_BASE_REPO === repo && env.RUN_HEAD_REPO === repo && env.RUN_EVENT === 'pull_request' && env.RUN_CONCLUSION === 'success');
-  }
-  const verifiedRun = manual ? 50822167130 : id(env.RUN_ID), scannerRunId = id(env.GITHUB_RUN_ID);
+  check(['main', 'refs/heads/main'].includes(event.ref) && !event.workflow_run && !Object.keys(event.inputs ?? {}).length);
+  const verifiedRun = 50822167130, scannerRunId = id(env.GITHUB_RUN_ID);
   const run = await api(`/actions/runs/${verifiedRun}`);
-  const headSha = sha(manual ? run.head_sha : env.RUN_SHA), baseSha = sha(env.GITHUB_SHA), branch = manual ? run.head_branch : env.RUN_BRANCH;
+  const headSha = sha(run.head_sha), baseSha = sha(env.GITHUB_SHA), branch = run.head_branch;
   check(headSha === '59061e151c39c02e5c674b8341cf82fc21a58d6f');
   check(/^first-light\/stage4-recovery-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(branch));
   const [self, main, pulls] = await Promise.all([
     api(`/actions/runs/${scannerRunId}`), api('/git/ref/heads/main'),
     api(`/pulls?state=open&base=main&head=${encodeURIComponent(`abhixhek7:${branch}`)}&per_page=2`),
   ]);
-  for (const r of manual ? [run] : [run, event.workflow_run]) {
-    check(r.id === verifiedRun && r.path === verify && r.name === 'Verify' && r.status === 'completed' && r.conclusion === 'success' && r.event === 'pull_request');
-    check(r.repository.full_name === repo && r.head_repository.full_name === repo && r.head_branch === branch && r.head_sha === headSha);
-    check(r.run_attempt === 1);
-    if (!manual) {
-      check(r.run_number === id(env.RUN_NUMBER) && r.run_attempt === id(event.workflow_run.run_attempt) && r.workflow_id === id(event.workflow_run.workflow_id));
-    }
-  }
+  check(run.id === verifiedRun && run.path === verify && run.name === 'Verify' && run.status === 'completed' && run.conclusion === 'success' && run.event === 'pull_request');
+  check(run.repository.full_name === repo && run.head_repository.full_name === repo && run.head_branch === branch && run.head_sha === headSha);
+  check(run.run_attempt === 1);
   check(self.id === scannerRunId && self.repository.full_name === repo && self.path === scanner && self.event === trigger && self.head_branch === 'main' && self.head_sha === baseSha);
   const scannerWorkflowId = id(self.workflow_id);
   check(main.ref === 'refs/heads/main' && main.object.type === 'commit' && main.object.sha === baseSha && pulls.length === 1);
@@ -94,7 +86,13 @@ function identity() {
 }
 function coverage() {
   const i = identity();
-  const git = (...args) => execFileSync('git', ['-C', 'candidate', ...args], { encoding: 'utf8', maxBuffer: 5_000_000 });
+  const cwd = path.resolve('candidate');
+  check(fs.lstatSync(cwd).isDirectory());
+  const invoke = (args, encoding) => execFileSync('/usr/bin/git', args, {
+    cwd, encoding, maxBuffer: 5_000_000, shell: false,
+    env: { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
+  });
+  const git = (...args) => invoke(args, 'utf8');
   check(git('rev-list', '--parents', '-1', 'HEAD').trim() === `${i.headSha} ${original}`);
   check(git('rev-list', '--parents', '-1', original).trim() === `${original} ${pinned}`);
   for (const base of [pinned, original]) {
@@ -108,7 +106,7 @@ function coverage() {
     '    );',
     '  });',
   ].join('\n');
-  const blob = (rev) => execFileSync('git', ['-C', 'candidate', 'show', `${rev}:${spec}`], { maxBuffer: 5_000_000 });
+  const blob = (rev) => invoke(['show', `${rev}:${spec}`], null);
   const baseSpec = blob(pinned);
   const newline = baseSpec.subarray(-2).equals(Buffer.from('\r\n')) ? '\r\n' : '\n';
   const suiteEnd = Buffer.from(`});${newline}`);
@@ -145,12 +143,18 @@ function receipt() {
   check(rows.length === 1 && /^ceTaskId=[A-Za-z0-9_-]{1,128}$/.test(rows[0]));
   save('stage4-receipt.json', { ...identity(), ceTaskId: rows[0].slice(9) });
 }
-if (!process.argv[2]) {
-  await validate();
-} else if (process.argv[2] === 'lcov') {
-  coverage();
-} else if (process.argv[2] === 'receipt') {
-  receipt();
-} else {
-  check(false);
+export async function run(mode) {
+  if (!mode) {
+    await validate();
+  } else if (mode === 'lcov') {
+    coverage();
+  } else if (mode === 'receipt') {
+    receipt();
+  } else {
+    check(false);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await run(process.argv[2]);
 }

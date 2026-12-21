@@ -2,10 +2,6 @@ name: Stage 4 candidate Sonar
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [Verify]
-    types: [completed]
-    branches: ["first-light/stage4-recovery-*"]
 
 permissions:
   actions: read
@@ -16,8 +12,7 @@ jobs:
   candidate:
     if: >-
       github.repository == 'abhixhek7/first-light-target' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,19 +30,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          RUN_EVENT: ${{ github.event.workflow_run.event }}
-          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          RUN_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
-          RUN_BASE_REPO: ${{ github.event.workflow_run.repository.full_name }}
         run: node .github/scripts/stage4-candidate.mjs
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ steps.identity.outputs.sha }}
+          ref: 59061e151c39c02e5c674b8341cf82fc21a58d6f
           path: candidate
           fetch-depth: 0
           persist-credentials: false
