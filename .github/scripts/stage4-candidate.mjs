@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 const env = process.env;
 const repo = 'abhixhek7/first-light-target';
 const pinned = '3aef7aa1474296bb8cfc74ae96ce8add737d4c8c';
+const original = 'ff4965bf931948d1fde33872787b6af41f126893';
 const spec = 'src/math/inRange.spec.ts';
 const verify = '.github/workflows/verify.yml';
 const scanner = '.github/workflows/stage4-candidate-sonar.yml';
@@ -53,10 +54,11 @@ async function validate() {
   check(main.object.sha === baseSha && pulls.length === 1);
   const pr = id(pulls[0].number);
   const p = await api(`/pulls/${pr}`);
-  check(p.number === pr && p.draft === true && p.state === 'open' && p.mergeable === true && p.changed_files === 1);
+  check(p.number === pr && p.draft === true && p.state === 'open' && p.changed_files === 1);
   check(p.head.repo.full_name === repo && p.base.repo.full_name === repo && p.head.sha === headSha && p.head.ref === branch && p.base.ref === 'main' && p.base.sha === baseSha);
   const files = await api(`/pulls/${pr}/files?per_page=2`);
   check(files.length === 1 && files[0].filename === spec && files[0].status === 'modified');
+  check(p.mergeable === true || p.mergeable === null);
   if (baseSha !== pinned) {
     const c = await api(`/compare/${pinned}...${baseSha}?per_page=1`);
     check(c.status === 'ahead' && c.base_commit.sha === pinned && c.merge_base_commit.sha === pinned && c.behind_by === 0);
@@ -77,9 +79,24 @@ function identity() {
 function coverage() {
   const i = identity();
   const git = (...args) => execFileSync('git', ['-C', 'candidate', ...args], { encoding: 'utf8', maxBuffer: 5_000_000 });
-  check(git('rev-list', '--parents', '-1', 'HEAD').trim() === `${i.headSha} ${pinned}`);
-  check(git('diff-tree', '--no-commit-id', '--name-status', '-r', 'HEAD').trim() === `M\t${spec}`);
+  check(git('rev-list', '--parents', '-1', 'HEAD').trim() === `${i.headSha} ${original}`);
+  check(git('rev-list', '--parents', '-1', original).trim() === `${original} ${pinned}`);
+  for (const base of [pinned, original]) {
+    check(git('diff', '--no-renames', '--name-status', '-z', base, 'HEAD', '--') === `M\0${spec}\0`);
+  }
   check(git('ls-tree', 'HEAD', '--', spec).startsWith('100644 blob '));
+  const equalBoundsTest = [
+    "  it('rejects equal numeric bounds', () => {",
+    '    expect(() => inRange(1, 5, 5)).toThrow(',
+    "      'The maximum value must be greater than the minimum value.'",
+    '    );',
+    '  });',
+  ].join('\n');
+  const baseSpec = git('show', `${pinned}:${spec}`).replace(/\r\n/g, '\n');
+  const suiteEnd = '});\n';
+  check(baseSpec.endsWith(suiteEnd));
+  const expectedSpec = baseSpec.slice(0, -suiteEnd.length) + '\n' + equalBoundsTest + '\n' + suiteEnd;
+  check(git('show', `HEAD:${spec}`).replace(/\r\n/g, '\n') === expectedSpec);
   const config = 'sonar-project.properties';
   check(bounded(`candidate/${config}`, 65536).equals(bounded(config, 65536)));
   const dir = temp('stage4-coverage');
